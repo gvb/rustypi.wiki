@@ -33,7 +33,7 @@ h2. Raspberry Pi (Classic, B, and B+).
 # SPI
 # I2C
 # Additional hardware platforms:
-## Smaller: Arduino Due (or similar class of hardware) to illustrate how to create IoT by running Rust on Things (RoT).
+## Smaller: Arduino Due (or similar class of hardware) to illustrate how to create IoT by running Rust on the Internet of Things (RIoT).
 ## Bigger: RPi 2 (multicore).
 ## Porting: Intel Edison
 
