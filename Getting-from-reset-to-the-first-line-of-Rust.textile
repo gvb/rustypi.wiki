@@ -1,0 +1,250 @@
+h2. Getting from reset to the first line of Rust
+
+*ToDo:*
+
+# Point to power on reset on the ARMv6 / ARM1176 Reference Manual
+# Point to BCM2835 power on reset sequence (GPU initialization, bootstrap) http://wiki.beyondlogic.org/index.php?title=Understanding_RaspberryPi_Boot_Process
+# Point to http://elinux.org/RPi_config.txt - explain
+
+In general, a processor's data sheet identifies exactly what happens when a processor is released from reset. Typically it fetches the first location from a specific location in memory, or it loads the program counter from the reset vector in the interrupt vector table. Typically the CPU has a minimal configuration, just As an embedded software engineer, this will be one of your first tasks: read and understand the processor initialization sequence for the processor you are using.
+
+The BCM2835 in the Raspberry Pi is somewhat unusual in its initialization sequence. The Graphics Processing Unit (GPU) starts execution while the ARM processor is still held in reset. The GPU runs a multi stage series of bootstrap programs which initialize (configures) RAM and a SDcard/MMC interface and ultimately loads @kernel.img@ into RAM starting at offset @0x0000_0000@ and then releases the ARM processor to start running at @0x0000_8000@.
+
+This is very convenient for our purpose of learning to run code on bare metal, but not get overwhelmed in low level details. For the BCM2835, the GPU takes care of a lot of unexciting (but essential) hardware initialization and then hands a pretty fully operational set of hardware over to the ARM processor.
+
+OK, we have a shiny new machine with operational RAM. Before we can run our initial (mainline) Rust function, we need a few things set up:
+# Stack - the Rust function will assume it can store things on a stack. We need a stack pointer @sp@ register pointing to a section of RAM that can be used for the stack.
+# Frame pointer - Some languages, and Rust is one of them, use the concept of a linked list of stack frames. The end of the linked list of frames must be terminated by by a NULL (0) pointer or a stack unwind (for error handling) will crash horribly when it walks off the end of the list.
+# Zeroed BSS section. Theoretically we could zero it as the first thing we do in our mainline Rust function, but it is much easier and (likely) faster to do it in assembly language before we call the first Rust function.
+
+The first thing the ARM processor does is fetch the instruction at location @0x0000_8000@. Therefore, we must location our first instruction there. We do this by writing a small piece of assembly language with a label @_start@ (arbitrary, but very conventional) and then use the linker control file to place that instruction at the proper location.
+
+h3. Linker Control File
+
+An essential auxiliary file for our build is our linker control file. It is used to define the memory map of the target processor and hardware that we will be using and place all the pieces in the right places.
+
+We will name the file @rpi.ld@ since it is defining the memory map of our Raspberry Pi.
+
+First off, we need to tell the linker where the start of our executable program is. It is a label, the linker will look for it and put it in the right place.
+
+<pre>
+ENTRY(_start)
+</pre>
+
+In the @SECTIONS@ portion of the linker control file, we create named sections, create labels (names equated to addresses) and tell the linker where to put each one. By defining the memory map symbolically, we can move our code and peripherals around to match our hardware in order to re-target different hardware.
+
+In the linker control file, the period character @.@ refers to the current address in the memory map. It can be assigned, changing it, or used for assignment, e.g. when creating a symbol for reference in the program.
+
+Notes:
+# The following command tells the linker to set the current memory map address to @0x8000@, which happens to be where the Raspbery Pi ARM processor starts executing when it is released from reset.
+@. = 0x8000;@
+# You can name sections anything, but there are some long standing traditional names.
+** @.text@ - Executable code. If your target runs out of flash, this goes in it.
+** @.rodata@ - Read-only data (constants). If your target runs out of flash, these must be stored in flash.
+** @.data@ - Read/write data that will not be zeroed on start up. If this is the first time running after being powered off, this will typically contain random garbage. If the system had been running and received a hardware or software reset (not a hard power off), it will retain the values from when it was running last time. This is often useful for error debugging and recovery.
+** @.bss@ - Read/write data that is expected to be zeroed on start up. We will be doing exactly that in our start up code.
+
+<pre>
+SECTIONS
+{
+    /* Starts at LOADER_ADDR. */
+    . = 0x8000;
+    __start = .;
+    __text_start = .;
+    .text :
+    {
+        KEEP(*(.text.boot))
+        *(.text)
+    }
+    . = ALIGN(4096); /* align to page size */
+    __text_end = .;
+ 
+    __rodata_start = .;
+    .rodata :
+    {
+        *(.rodata)
+    }
+    . = ALIGN(4096); /* align to page size */
+    __rodata_end = .;
+ 
+    __data_start = .;
+    .data :
+    {
+        *(.data)
+    }
+    . = ALIGN(4096); /* align to page size */
+    __data_end = .;
+ 
+    __bss_start = .;
+    .bss :
+    {
+        bss = .;
+        *(.bss)
+    }
+    . = ALIGN(4096); /* align to page size */
+    __bss_end = .;
+    __end = .;
+}
+</pre>
+
+h3. Start Up Assembly Code
+
+The @.section@ command tells the linker what section we want this code to be placed in. Since this is the boot code, we will place it in a section named @.text.boot@. The name is arbitrary but, by convention, executable code goes in @text@ sections.
+
+<pre>
+// Place in the boot section
+.section ".text.boot"
+</pre>
+
+The @.globl@ command tells the assembler that the label @_start@ is to be made globally visible. We don't really need this because nobody needs to reference it, but it is nice to be able to see it in the link map and verify it is correct.
+
+<pre>
+// Life starts here
+.globl _start
+</pre>
+
+In the ARM world, register @r15@ is the program counter. Registers @r0@, @r1@, @r2@, and @r3@ hold the first four function call parameters (this is a slightly simplified explanation).
+
+<pre>
+// Entry point
+// r15 -> should begin execution at 0x8000.
+// r0 -> 0x00000000
+// r1 -> 0x00000C42
+// r2 -> 0x00000100 - start of ATAGS
+// preserve these registers as argument for the kernel
+</pre>
+
+This is the first instruction that will be executed. Use it to set the stack pointer (in the ARM architecture, @sp@ is an alias for the register @r13@).
+
+<pre>
+_start:
+	// Set up the stack.
+	mov sp, #0x8000
+</pre>
+
+The @"bss":https://en.wikipedia.org/wiki/.bss@ segment is the data segment containing statically-allocated variables represented solely by zero-valued bits initially. Since we are running on bare metal, it is up to us to zero the segment. We load up four registers with zeros and use them to zero four locations, 16 bytes, of memory at a time.
+
+<pre> 
+	// Zero the bss.
+	ldr r4, =__bss_start
+	ldr r9, =__bss_end
+	mov r5, #0
+	mov r6, #0
+	mov r7, #0
+	mov r8, #0
+</pre>
+
+@blo@ is the mnemonic for "branch if the previous comparison (@r4@ vs. @r9@) indicates @r4@ is lower than @r9@ and, if so, branches to the label @1@ in the backwards direction.
+
+<pre> 
+1:
+	// Clear four words at a time
+	stmia r4!, {r5-r8}
+ 
+	// If we are still below bss_end, loop.
+	cmp r4, r9
+	blo 1b
+</pre>
+
+Set the initial frame pointer to NULL (0) to mark the end of the linked list of stack frames.
+
+We load register @r3@ with the address of our Rust "mainline" function, which we have arbitrarily named @kernel@. We then "branch and link with exchange" to our Rust function. [[ARM, Thumb, and blx]]
+
+<pre>
+	// Call the kernel
+	mov fp, #0
+	ldr r3, =kernel
+	blx r3
+</pre>
+
+The mainline routine should not return. Sometimes people screw up. Plan for errors to happen and catch them.
+
+If the mainline routine returns, do a spin minimizing power by executing a "wait for event" instruction which puts the processor to sleep until an event occurs. When an event occurs, the @wfe@ instruction "completes" and we branch back to wait some more.
+
+<pre> 
+	// Halt if the mainline returns
+halt:
+	wfe
+	b halt
+</pre>
+
+h3. Compilation
+
+We will use the following command to assemble our start up assembly code into a binary object (@.o@) file that we will link with the rest of our program to form the "bare metal" executable.
+
+<pre>
+arm-none-eabi-gcc -mcpu=arm1176jzf-s -fpic -ffreestanding -c boot.S -o boot.o
+</pre>
+
+The parameters are:
+* -mcpu=arm1176jzf-s - Specifies which ARM processor we are targeting.
+* -fpic - Position Independent Code (PIC) is very convenient. This tells the compiler to generate code that uses relative addresses rather than absolute addresses. With absolute addresses, the code can only execute in the location that it was linked for. With relative addresses (PIC), the code can run at any location in memory. This is very useful in an embedded system that runs out of flash on start up, copies itself to RAM, and then executes out of RAM (RAM usually is much faster than flash).
+* -ffreestanding - Tells the compiler we are running on bare metal, so do not make any assumptions, especially with respect to libraries and built-in functions.
+* -c boot.S - This is our source file. With gcc, files that have a capital 'S' extension are run through the C preprocessor before being assembled. Often it is convenient to use preprocessor commands like @#define@ to simplify the assembly code.
+* -o boot.o - This is the output object file which will be ultimately be placed in the memory map in the proper place by the linker.
+
+h3. Makefile 
+
+We will be using @make@ and a @Makefile@ to compile, assemble, and link our executable. When creating an embedded program, you will need to define and control all the details.
+
+Define the symbol @CROSS_COMPILE@ to be the cross compiler suite prefix. This can be overridden in various ways, including on the command line, to create an executable targeted for different machines. By defining it to be null, e.g. @CROSS_COMPILE=@, it will use the native compiler.
+
+<pre>
+CROSS_COMPILE=arm-none-eabi-
+CC=$(CROSS_COMPILE)gcc
+OBJCOPY=$(CROSS_COMPILE)objcopy
+</pre>
+
+Here are our assembly flags @SFLAGS@, which are a subset of our C compiler flags @CFLAGS@:
+
+<pre>
+SFLAGS=-mcpu=arm1176jzf-s -fpic -ffreestanding
+CFLAGS=$(SFLAGS) -std=gnu99
+</pre>
+
+Here are our Rust compiler flags:
+
+<pre>
+RUST=rustc
+RSFLAGS=-C opt-level=1 -Z no-landing-pads --target thumbv6-none-eabi -g --emit obj -L libcore-thumbv6
+</pre>
+
+Tell @make@ that @all@ and @clean@ are convenience targets which do not actually produce any files.
+
+<pre>
+.PHONY : all clean
+</pre>
+
+Our default target is @all@, which is an alias for our real target @kernel.img@:
+
+<pre>
+all :  kernel.img
+</pre>
+
+The @clean@ target removes the temporary and generated files.
+
+<pre>
+clean :
+	rm -f *.o *.elf *.img
+</pre>
+
+Define how to create our various object files:
+
+<pre>
+start.o : start.S
+	$(CC) $(SFLAGS) -c $^ -o $@
+
+# Pure Rust kernel
+kernel.o : kernel.rs
+	$(RUST) $(RSFLAGS) -o $@ $^
+</pre>
+
+The actual executable is @kernel.ini@ (that is the file that Raspbery Pi bootloader loads of the SDcard into RAM). The @kernel.elf@ file is a linked output that a full operating system will know how to load into memory and run. It has a lot more in it than just the executable code. We need to use @objcopy@ to extract just the executable code into a raw binary file @kernel.img@ for the bootloader to load and run.
+
+<pre> 
+kernel.elf : start.o kernel.o
+	$(CC) -T rpi.ld -o $@ -ffreestanding -nostdlib $^
+
+kernel.img : kernel.elf
+	$(OBJCOPY) $^ -O binary $@
+</pre>
