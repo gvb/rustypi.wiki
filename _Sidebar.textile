@@ -4,7 +4,7 @@
 # [[Development Environment]]
 # [[A detour into the Technical Manuals]]
 # [[Getting from reset to the first line of Rust]]
-** [[Learning from the Disassembler]] ToDo: Go from ckernel.c to kernel.rs - simple standalone program
+** [[Learning from the Disassembler]]
 # [[Hardware Initialization]]
 # [[Hardware Library]]
 # [[Compiling and Linking]]
@@ -13,11 +13,6 @@
 ## [[Timers]]
 *** More accurate LED flashing
 *** Control NeoPixels (tight(ish) timing constraints)
-**** "NeoPixels Revealed: How to (not need to) generate precisely timed signals":http://wp.josh.com/2014/05/13/ws2812-neopixels-are-not-so-finicky-once-you-get-to-know-them/
-**** "NeoPixels Revealed: Eavesdroping on signal reshaping between pixels":http://wp.josh.com/2014/05/15/going-nsa-on-pixel-conversations/
-**** "WS2812 Intelligent control LED":http://www.adafruit.com/datasheets/WS2812.pdf (pdf)
-**** "Powering NeoPixels":https://learn.adafruit.com/adafruit-neopixel-uberguide/power - 5v max, 3.3v signal level is marginal at 5v, OK at ~3.7v
-**** NeoPixel Driver
 ##### Bit-bang GPIO
 ##### SPI
 ##### UART
@@ -30,6 +25,6 @@
 # SPI
 # I2C
 # Additional hardware platforms:
-## Smaller: Arduino Due (or similar class of hardware) to illustrate how to create IoT by running Rust on Things (RoT).
+## Smaller: Arduino Due - Running Rust on Things (RoT).
 ## Bigger: RPi 2 (multicore).
 ## Porting: Intel Edison
