@@ -1,0 +1,20 @@
+h2. Learning from the Disassembler
+
+*ToDo:*
+# Round this out...
+
+Two things are incredibly helpful when charting new territories in embedded land: existing working code and the disassember. Very often you can find sample code, preferably simple, that runs on the target system. Often there is example C code. The flavor of the source code is not very important, what we want to do is to build it and verify it runs, improving our knowledge of how the target hardware looks and how to use it. Then we will disassemble the working code, build our Rust code, disassemble that too, and compare them.
+
+h3. Going ckernel.c to kernel.rs
+
+h4. ckernel.c
+
+For the Raspberry Pi, there are examples of C code "running on bare metal."
+
+h4. kernel.rs
+
+h3. Error in Inline Assembly
+
+delay() - did not preserve the countdown register, the optimizer assumed I did since I did not tell it otherwise. Fixed with a push and pop. Other fixes: use a temporary register and mark it clobbered. Not a fix: make the register an output parameter - not good because then count has to be mutable.
+
+Optimization level 0 and 1 worked (TBC), optimization level 2 inlined it, at which point the optimizer did not reload the count before running the second delay loop.
