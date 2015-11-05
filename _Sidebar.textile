@@ -22,6 +22,6 @@
 # SPI
 # I2C
 # Additional hardware platforms:
-## Smaller: Arduino Due - Running Rust on Things (RoT).
-## Bigger: RPi 2 (multicore).
+## Smaller: Arduino Due
+## Bigger: RPi 2 (multicore)
 ## Porting: Intel Edison
