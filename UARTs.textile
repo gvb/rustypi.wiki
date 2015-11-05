@@ -1,0 +1,11 @@
+h2. UARTs
+
+The BCM2835 has two UARTs: one "mini" UART and one standard ARM "PrimeCell" UART. Broadcom's intent was to use the "mini" UART for a simple console function and the full featured UART for other uses. The Raspberry Pi default configuration is to use the "mini" UART for console functionality.
+
+h3. Mini UART
+
+h3. UART
+
+Ref: ARM's "PrimeCell UART (PL011) Technical Reference Manual":http://infocenter.arm.com/help/topic/com.arm.doc.ddi0183g/index.html
+
+The UART is an ARM standard cell. Its functionality and operation is very similar to the industry standard 16C650 UART.
