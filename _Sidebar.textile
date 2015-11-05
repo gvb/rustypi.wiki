@@ -1,7 +1,7 @@
-[[Rust on Bare Metal - Raspberry Pi (Classic, B, and B+).|Home]]
+[[Rust on Bare Metal|Home]]
+- Raspberry Pi (Classic, B, and B+).
 # [[Introduction]]
 # [[Development Environment]]
-  How to create the Rust cross compiler and support libraries compiled for the target processors.
 # [[A detour into the Technical Manuals]]
 # [[Getting from reset to the first line of Rust]]
 ** [[Learning from the Disassembler]] ToDo: Go from ckernel.c to kernel.rs - simple standalone program
