@@ -1,0 +1,12 @@
+h2. Introduction
+
+Programming "on bare metal" is not difficult, although it can be frustrating when it does not work (and it likely won't) because it is very difficult to debug "bare metal" programs, especially when you first run them and nothing works, including debuggers. Counterbalancing the frustrating aspects, it is an incredible rush when things work.
+
+There are some very important principles when programming at the hardware/software level.
+# The best debugger is the one between your ears. IDEs, debuggers (visual or command line) are mostly useless at an early stage and can cause as many problems as they solve at a later stage. Often a crash will make the debugger unresponsive because the CPU itself has gone unresponsive. Other times the side effects of the debugger will disrupt the program you are trying to debug to the extent that it will not run properly. This is especially a problem with real time programming, where time does not stop and wait for you to debug your program.
+# Find and read the data sheets describing your target hardware.
+# Make something small that works. Then add something more that works. Rinse and repeat. Trying to start with a big new untested program and debugging the whole lump does not work well.
+
+The first, simplest, program should be something that takes minimal code to set up and give positive indications that it is working. Often the simplest program simply turns on (or off) an LED. If you can do that, you can turn the LED on/off progressively further in your initial code until it stops blinking. Inspect, think through, and read the manuals to figure out what is going wrong.
+
+A more complex debugging aid is a classic UART. Nearly all SoC CPUs and nearly all boards have one because they are so useful. Often you will need a TTL level to USB (or RS-232) interface adapter.
