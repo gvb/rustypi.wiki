@@ -1,0 +1,76 @@
+h2. A detour into the Technical Manuals
+
+_If you know the enemy and know yourself, you need not fear the result of a hundred battles. If you know yourself but not the enemy, for every victory gained you will also suffer a defeat. If you know neither the enemy nor yourself, you will succumb in every battle._
+
+― Sun Tzu, The Art of War
+
+It is important to understand that ARM has two interrelated numbering schemes: the ARM architecture version number (e.g. ARMv6) and family numbering (e.g. ARM11, note the absence of the 'v'). Wikipedia has an excellent list of ARM architecture and family numbers: "List of ARM microarchitectures":https://en.wikipedia.org/wiki/List_of_ARM_cores
+
+Before we can get started, we must find the documentation that we need to understand and properly program our target system. We have chosen the Raspberry Pi for our target hardware because it is very affordable and available, and adequately documented for our purposes.
+
+The Raspberry Pi has a "web site":https://www.raspberrypi.org/ with all the necessary information. On the web site are the links we are looking for: "documentation":https://www.raspberrypi.org/documentation/ > "hardware":http://www.raspberrypi.org/documentation/hardware > "raspberrypi":http://www.raspberrypi.org/documentation/hardware/raspberrypi > "BCM2835":https://www.raspberrypi.org/documentation/hardware/raspberrypi/bcm2835/README.md. On that page are some useful links to the ARM processor documentation. In particular, the "ARM1176JZF-S":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ddi0301h/index.html brings us to the _ARM1176JZF-S™ Technical Reference Manual._ which has the information we need to boot and run code on the particular ARM CPU we are targeting. The other useful link is the "BCM2835 ARM Peripherals":https://www.raspberrypi.org/documentation/hardware/raspberrypi/bcm2835/BCM2835-ARM-Peripherals.pdf (pdf) which has the information we need to control the on-board peripherals to interact with the Real World. The other links on that page go to the Broadcom site, which, unfortunately, is mostly useless.
+
+h3. ARM EABI
+
+The official ABI document can be found on the http://infocenter.arm.com/ under "ARM Software Development Tools > ABI for the ARM 32-bit Architecture"
+
+Direct link: "Application Binary Interface (ABI) for the ARM Architecture ":http://infocenter.arm.com/help/topic/com.arm.doc.ihi0042e/IHI0042E_aapcs.pdf
+
+Section 5 "The Base Procedure Call Standard"
+
+The first four registers r0-r3 are used to pass argument values into a subroutine and to return a result value from a function. They are considered volatile and thus do not need to be preserved by the subroutine.
+* TBC: If the register is not used for a function call argument or return value, it must be preserved.
+
+A subroutine must preserve the contents of the registers r4-r8, r10, r11 and SP (and r9 in PCS variants that designate r9 as v6).
+
+h3. Reading the ARM1176JZF-S™ Technical Reference Manual
+
+h4. Section _1.1. About the processor_
+
+The first section of the TRM to read is the Introduction. This will give you an overview of the processor and its capabilities. Section _1.1. About the processor_ has some information that is essential, some of it will be needed when we get into advanced techniques, and the rest is marketing buzzwords to encourage hardware engineers to pick this processor for their new design.
+
+The ARM1176JZF-S processor incorporates an integer core that implements the ARM11 *ARM architecture v6.* It supports the ARM and *Thumb™* instruction sets, Jazelle technology to enable direct execution of Java bytecodes, and a range of SIMD DSP instructions that operate on 16-bit or 8-bit data values in 32-bit registers.
+
+The ARM1176JZF-S processor features:
+*    TrustZone™ security extensions
+*    Provision for Intelligent Energy Management (IEM™)
+*    High-speed Advanced Microprocessor Bus Architecture (AMBA) Advanced Extensible Interface (AXI) level two interfaces supporting prioritized multiprocessor implementations.
+*    An integer core with integral EmbeddedICE-RT logic
+*    An eight-stage pipeline
+*    Branch prediction with return stack
+*    Low interrupt latency configuration
+*    Internal coprocessors CP14 and CP15
+*    *Vector Floating-Point (VFP) coprocessor support*
+*    External coprocessor interface
+*    Instruction and Data Memory Management Units (MMUs), managed using MicroTLB structures backed by a unified Main TLB
+*    *Instruction and data caches,* including a non-blocking data cache with Hit-Under-Miss (HUM)
+*    Virtually indexed and physically addressed caches
+*    64-bit interface to both caches
+*    Level one Tightly-Coupled Memory (TCM) that you can use as a local RAM with DMA
+*    Trace support
+*    *JTAG-based debug.*
+
+*What is most important:*
+* ARM architecture v6 and Thumb™ instruction sets - tell us what we need to tell our compiler to generate valid and efficient instructions. If the compiler generates instructions that are not implemented in the ARMv6 architecture, the program will cause an instruction fault and stop running. 
+* Vector Floating-Point (VFP) coprocessor support means the processor has hardware floating point support. Many ARM processors, especially ones targeting deeply embedded systems do not have hardware floating point support. Hardware floating point support is relatively complicated which translates into larger dies sizes (more expensive) and more power consumption. For these processors, you can either avoid floating point numbers (yes, that is very do-able with care) or use software routines to perform the floating point calculations. Software floating point calculations are very slow relative to hardware floating point so this is a speed and cost trade-off.
+* JTAG-based debug - the "Joint Test Action Group":https://en.wikipedia.org/?title=Joint_Test_Action_Group has defined a hardware protocol using five signal pins and a ground that can be used to access the internals of a chip. The ARM processor (like many of its contemporaries) support using that protocol to read and write the internal state of the processor, which enables (limited) debugging access. The Open On-Chip Debugger ("OpenOCD":http://openocd.org/) is a popular Open Source debugger that can be used with this.
+
+*Advanced topics that we will set aside for now:*
+* Instruction and data caches - once we have a basic program running, we will want to turn on the instruction and data caches to get our programs running faster. Instruction caches are mostly safe: they only cause issues with self-modifying code. Data caches are more dangerous; if they are not used properly, they will cache reads and writes to our peripherals, "hiding" our reads and writes to the peripherals and thus severing our connection to the Real World.
+* Instruction and Data Memory Management Units (MMUs) - these are useful, and for many CPUs are essential, for proper data cache operation as well as mapping and protecting memory. A fundamental use of the MMU in deeply embedded programming is to mark the peripherals' address space to be non-cached. For now, using the MMUs is an advanced topic.
+
+h4. Section 1.5. _Components of the processor_
+
+Figure 1.1. _ARM1176JZF-S processor block diagram_ is useful for visualizing what blocks are in the CPU and how they are interrelated.
+
+Sections that will become important as we embark on more advanced operations, but we will set it aside for now:
+* 1.5.4. _Memory system_
+* 3.1.2. _System control and configuration_
+* 1.5.11. _Interrupt handling_
+* 1.6. _Power management_
+
+h4. Chapter 9. _Clocking and Resets_
+
+For many microprocessors, there is important information in the "Resets" section that describe what happens when the CPU is released from reset: where and how it fetches its first instruction. For the BCM2538, the GPU actually does the work of initializing the hardware, loading the program into RAM at offset @0x0000_0000@, and setting the ARM CPU up to begin execution at location @0x0000_8000@.
+
+In the ARM1176 Technical manual, this section only has hardware information, not software information. Since we already have working hardware (thanks, Raspbery Pi!), we do not need to worry about this section.
