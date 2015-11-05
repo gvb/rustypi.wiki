@@ -1,0 +1,121 @@
+h2. Hardware Initialization
+
+h3. Read the Manuals
+
+As mentioned in [[A detour into the Technical Manuals#Chapter-9-Clocking-and-Resets]] in the section _Clocking and Resets,_ it is critical to understand the "release from reset" sequence and perform it in accordance with the technical manual. If it is not done right, the target system probably will not run (very frustrating) or will run unreliably (even more frustrating).
+
+The technical manual will tell you where the CPU will fetch its first instruction. That information is used in the linker control file to put the program's start up routine (traditionally named @start.S@) in the right place. When the CPU is released from reset, it is a very delicate state; it is sufficiently initialized to allow the program's first instructions to complete the hardware initialization, but that is all. Deviations from the proper initialization sequence will likely result in the CPU stopping with no indication why. When this occurs, it can only be debugged by thinking through the sequence carefully, comparing it to the technical reference manual, comparing it to known working example code (hopefully that is available). There is a slim chance that a debugger will give you clues as well, but typically debuggers nowadays require some basic CPU configuration and functionality before they provide useful information.
+
+Checklist
+* [ ] Clocks and reset - first instructions
+* [ ] Need to map memory?
+** [ ] Have a full MMU
+** [ ] Have a simpler memory mapping
+* [ ] Need to initialize SDRAM?
+* [ ] GPIO configuration
+** [ ] I/O pins (LEDs, switches, configuration straps)
+** [ ] UART - baud rate, number of bits of data, parity, start and stop bits
+** [ ] SPI - clocking source, clock rate
+** [ ] I2C - clocking source, clock rate
+
+h3. Minimum Set of Hardware Functionality
+
+Smaller embedded System on a Chip (SoC) processors typically are simpler with internal memories (e.g. RAM and flash) and no memory management units. If your target system fits in this category, it is much simpler, perhaps even trivial, to initialize the hardware properly.
+
+Due to the inexorable progression of Moore's Law, inexpensive embedded processors are getting more complex and more capable every year. The side effect of the complexity and capabilities is that the hardware initialization, and thus the software, gets more complex as well. MMUs, SDRAMs, and processor caches are examples of complex hardware that has to be initialized correctly or the system simply does not run or, even worse, runs unreliably.
+
+h4. Memory Mapping
+
+If the CPU has a full featured Memory Management Unit (MMU) or a simplified way to configure the CPU's memory map, it usually needs to be configured to allow the program access to more than just the first memory page of instructions. Often only one memory page is mapped over all of memory (e.g. the initial 4K page repeats every 4K bytes). In this case, it is the responsibility of the initial start up code to initialize the memory mapping registers or MMU to establish the desired memory map, allowing the program to access RAM and peripherals.
+
+h4. Synchronous Dynamic RAM (SDRAM) Configuration
+
+If there is SDRAM in the system, the CPU's SDRAM controller in the system needs to be configured to match the requirements of the SDRAM chips that are installed on the board. The "synchronous" in SDRAM is because the memory chips themselves have a very complicated state machine built into them that allows the CPU controller to pipeline read and write requests and get the results later in time. If the state machine in the controller and the state machine in the SDRAM are not configured identically, they will work when the memory accesses are simple (i.e. initially), but result in corrupted reads and writes when the memory accesses get complicated, exercising the (unsynchronized) state machines.
+
+SDRAM state machine configuration failures usually happen just after caches are enabled because that is when the CPU memory controller will start pipelining reads and writes. The typical development sequence is that the initial bring-up of the target system will be working fine. Then someone will say "Hey, if we enable code caches it will all run faster." ...and it does, for a couple of seconds but then goes catatonic. The catatonic state typically will happen differently and in a slightly different location every time the system is powered up. What is happening is an instruction fetch is miss-fetched resulting in the CPU executing random instructions.
+
+h4. Memory Management Unit (MMU)
+
+In order to use data caching, the CPU needs to be configured so that it does not cache peripheral reads and writes. Marking memory areas "uncached" is typically done with the memory management unit.
+
+[...]
+
+h4. General Purpose Input/Output (GPIO)
+
+SoC processors have many different peripherals built into them. As a result, the pins on the device typically can be used in several different ways:
+# Simple input
+# Simple output
+# Bidirectional I/O
+# Input or output for an internal I/O communications block like a UART, SPI, or I2C.
+
+In addition to the use of the pin, each pin can often be configured to activate a built-in pull-up or pull-down resistor, giving the pin termination characteristics. Improperly terminated, i.e. floating, pins are very bad because they result in excessive current draw (bad for batteries, bad for heat generation) and unreliable operation because the pin can get into a state where it is neither a '1' nor a '0' or even may oscillate wildly between a '1' and an '0' state.
+
+Output pins often can be configured to be actively driven both high and low or be configured to be "open collector" where the pin is actively driven low but not actively driven high. An "open collector" configuration is often used for bidirectional I/O where multiple chips need to drive a single I/O line; a pull-up resistor provides the high state "drive" and the chips attached to the line only pull it down.
+
+As a result, the GPIO function block needs to be configured for what internal functional block will be using it (simple I/O or an internal communications block), direction (input vs. output) and, for outputs, configured for the proper drive (bidirectional vs. "open collector").
+
+h4. I/O Communications Blocks
+
+h5. Universal Asynchronous Receiver/Transmitter (UART)
+
+UARTs are sometimes referred to as USARTs as well, the "S" indicating the unit can support synchronous communications as well as asynchronous.
+
+For synchronous communications, the transmitter provides a clock along with the data that the receiver then uses to clock the data in.
+
+For asynchronous communications, the transmitter and receiver clocks are not synchronous and will drift. This is managed by having the clocks reasonably accurate (typically better than 10%) and using other means to synchronize the data reception; typically framing bits and oversampling the data. The classic UART has a framing bit that the receiver looks for and synchronizes on. It then has data bits that are received using the clock that was synchronized via the framing bit. After the data (typically a byte) is sent and received there is an optional parity bit that is used by the receiver to detect errors. Finally, there is an idle time, known as "stop bit(s)" that is used to allow the receiver to clearly identify and resynchronize for the next data burst (byte) via the next framing bit.
+
+h5. SPI
+
+h5. I2C
+
+h3. BCM2835 ARM Peripherals
+
+Section 1.3 (page 7) of the document has a very important note on memory ordering:
+
+_1.3    Peripheral access precautions for correct memory ordering_
+
+_The  BCM2835  system  uses  an  AMBA  AXI-compatible  interface structure.  In order to  keep the  system  complexity  low  and  data  throughput  high,  the  BC M2835  AXI  system  does not always return read data in-order. The GPU has special  logic to cope with data arriving out-of-order;  however  the  ARM  core  does  not  contain  such  logic.  Therefore  some  precautions must be taken when using the ARM to access peripherals._
+
+_Accesses  to  the  same  peripheral  will  always  arrive  and  return  in-order.    It  is  only  when switching from one peripheral to another that data can arrive out-of-order. The simplest way to make sure that data is processed in-order is to place a memory barrier instruction at critical positions in the code. You should place:_
+* _A memory write barrier before the first write to a peripheral._
+* _A memory read barrier after the last read of a peripheral._
+
+_It is not required to put a memory barrier instruction after each read or write access. Only at those places  in the code where  it  is possible that a peripheral read or write  may  be  followed by a read or write of a different peripheral. This is normally at the entry and exit points of the peripheral service code._
+
+_As interrupts can appear anywhere in the code so you should safeguard those. If an interrupt routine  reads  from  a  peripheral  the  routine  should  start  with  a  memory  read  barrier.  If  an interrupt routine writes to a peripheral the routine should end with a memory write barrier._
+
+---
+
+Ref: "ARM Synchronization Primitives Development Article":http://infocenter.arm.com/help/topic/com.arm.doc.dht0008a/index.html
+
+"1.2.3. Memory barriers":http://infocenter.arm.com/help/topic/com.arm.doc.dht0008a/CJAGIEIE.html
+
+The Data Memory Barrier existed before ARMv7 as a cp15 operation, but ARMv7 introduced a dedicated instruction, @DMB@.
+
+---
+
+A data memory barrier operation can be performed on the ARMv6 using the c7 (Cache Operations) register of system control coprocessor CP15.
+
+<pre>
+	mov	r12, #0
+	mcr	p15, 0, r12, c7, c10, 5
+
+void lib_DSB(void)
+{
+   UINT32 name = 0;
+   __asm__ __volatile__ ("mcr   p15,0,%[t],c7,c10,4\n" :: [t] "r" (name) : "memory");
+}
+
+/* pass in a spare register */
+.macro DMB reg
+   mov   \reg, #0
+   mcr   p15,0,\reg,c7,c10,5   /* Data memory barrier on ARMv6 */
+.endm
+/* Data synchronisation barrier */
+/* pass in a spare register */
+.macro DSB reg
+   mov   \reg, #0
+   mcr   p15,0,\reg,c7,c10,4   /* Data Synchronisation barrier on ARMv6 */
+   
+.endm
+</pre>
