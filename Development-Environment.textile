@@ -1,19 +1,21 @@
-h2. Development Environment
+h1. Development Environment
 
-h3. Target Hardware
+{{>toc}}
+
+h2. Target Hardware
 
 We will be targeting ARM processor architecture. The primary target is the Raspberry Pi  (Original, B, or B+), which uses the "ARM1176JZF-S":https://en.wikipedia.org/wiki/ARM11 (Broadcom BCM2835 SoC).
 
 
 We will be cross-compiling ARM code on our linux, Mac, or Windows host. To do this, we need cross compiling tools: the Gnu Compiler Collection (gcc) and Binary Utilities (binutils). This is used to assemble the glue code that invokes our Rust mainline, the linker to glue the compiled object .o files together, and binutils to convert the linked output into raw binary that the ARM processor can execute.
 
-h3. gcc and binutils
+h2. gcc and binutils
 
 <pre>
 sudo apt-get install gcc-arm-none-eabi binutils-arm-none-eabi
 </pre>
 
-h3. rustc
+h2. rustc
 
 We will need rustc, the Rust compiler There are several versions available on the "Rust download":http://www.rust-lang.org/install.html page. Be sure you download the _nightly_ version, not the stable version. We will be using an unstable Rust core library and the stable rustc will refuse to use it (safety first, y'know).
 
@@ -30,29 +32,36 @@ Ref: http://www.arm.com/products/processors/classic/arm11/arm1176.php?tab=Specif
 With the processor architecture determined (ARMv6 with Thumb-2), we need a target architecture specification that llvm can use to generate the proper code.
 
 
-h3. libcore
+h2. libcore
 
 We need to build the correct version of libcore and specify our target architecture.
 
 The @rustc --version@ command identifies the libcore git commit hash that the compiler was built with. It is important that we build our cross-target libcore with the same version.
+
 <pre>
 rustc --version
 </pre>
+
 Example output:
+
 <pre>
 rustc 1.2.0-nightly (613e57b44 2015-06-01) (built 2015-06-02)
                      ^^^^^^^^^ git commit hash to use
 </pre>
+
 Clone the Rust repository and check out that specific commit:
+
 <pre>
 git clone git@github.com:rust-lang/rust.git
 cd rust
 git checkout -b 613e57b44 613e57b44
 cd ..
 </pre>
+
 Your commit-hash will be different than the above example. Use the hash _your_ rustc has.
 
 Finally, build libcore:
+
 <pre>
 export ARM=thumbv6
 mkdir libcore-${ARM}
