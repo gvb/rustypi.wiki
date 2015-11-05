@@ -1,0 +1,11 @@
+h2. Interrupts
+
+h3. ARM Documentation
+
+Ref: "Writing interrupt handlers for v6/v7 cores":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.faqs/ka13552.html
+
+h3. Additional Resources
+
+* "Exception and Interrupt Handling in ARM":http://www.iti.uni-stuttgart.de/~radetzki/Seminar06/08_report.pdf (pdf)
+** "Presentation slides":http://www.ic.unicamp.br/~celio/mc404-2013/arm-manuals/ARM_exception_slides.pdf (more colorful version)
+* "Building Bare-Metal ARM Systems with GNU: Part 6":http://www.embedded.com/design/mcus-processors-and-socs/4007145/Building-Bare-Metal-ARM-Systems-with-GNU-Part-6
