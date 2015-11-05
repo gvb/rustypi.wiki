@@ -1,0 +1,38 @@
+h2. Timers
+
+The Raspberry Pi ARM processor has a timer functional block, which is pretty typical of a SoC: there is a 64 bit free-running timer count which is clocked by the timer clock. Also typical, the timer clock rate is controlled by software; setting a divisor register. The 64 bit time count register can be read by software to accurately measure time.
+
+When reading a 64 bit free-running timer/clock register, there is one important issue to be aware of: roll-over. Ssince the processor cannot read the 64 bits atomically the program should read the high order 32 bits, then the low order 32 bits, and then the high order 32 bits again. If the high order 32 bits have not changed between the first read and the second read, a roll-over has not occurred and the 64 bit value is accurate. If it _has_ changed, there has been a roll-over and the lower 32 bits must be re-read to make sure they are accurate vs. the high order 32 bits.
+
+In addition to the 64 bit free-running clock, there are four 32 bit compare registers. The program can set a value in the compare registers and, when the free-running clock matches the compare value, it triggers an interrupt. This is very useful for a periodic "tick" or an aperiodic "time for an action" interrupt.
+
+Ideally, the software puts the processor to sleep, conserving power, until something needs to be done, the timer compare wakes the processor up, it does what needs to be done, and then goes back to sleep.
+
+h3. BCM2835 Timers
+
+_The pre-divider register is 10 bits wide and can be written or read from. This register has been added as the SP804 expects a 1MHz clock which we do not have. Instead the pre-divider takes the APB clock and divides it down according to:_
+
+<pre>
+timer_clock = apb_clock/(pre_divider+1)
+</pre>
+
+Ref: BCM2835 ARM Peripherals, p. 199
+
+The system clock is 250MHz, so we will load 249 (divide by 250) into the prescaler to make the timers clock at the typical rate of 1MHz.
+
+h4. Timer (ARM side)
+
+The BCM2835 has a timer that is similar to the "standard" ARM AP804 SoC peripheral.
+
+h4. Free-Running Timer
+
+The BCM2835 has a 64 bit free-running counter that is not a "standard" ARM SoC peripheral. The free running counter is driven by the timer clock and stopped whenever the processor is stopped in debug mode.
+
+h3. ARM Dual-Timer Module (SP804) _Technical Reference Manual_
+
+From the section _Programmer’s Model_ page 3-6:
+*Caution* _The counter mode, size or prescale settings must not be changed while the Timer module is running. If a new configuration is required then the Timer module must be disabled and then the new configuration values written to the appropriate registers. The Timer module must then be re-enabled after the configuration changes are complete. Failure to follow this procedure can result in unpredictable behavior of the device._
+
+From Section 14 _Timer (ARM side)_ of the BCM2835 Peripheral Manual:
+
+_The clock from the ARM timer is derived from the system clock. This clock can change dynamically e.g. if the system goes into reduced power or in low power mode. Thus the clock speed adapts to the overal system performance capabilities. For accurate timing it is recommended to use the system timers._
