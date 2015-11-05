@@ -1,4 +1,6 @@
-h1. Rust on Bare Metal - Raspberry Pi (Classic, B, and B+).
+h1. Rust on Bare Metal
+
+h2. Raspberry Pi (Classic, B, and B+).
  
 # [[Introduction]]
 # [[Development Environment]]
