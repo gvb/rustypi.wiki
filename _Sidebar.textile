@@ -12,10 +12,7 @@
 ## GPIO - Simple LED flashing
 ## [[Timers]]
 *** More accurate LED flashing
-*** Control NeoPixels (tight(ish) timing constraints)
-##### Bit-bang GPIO
-##### SPI
-##### UART
+*** Control NeoPixels
 ## [[UARTs]]
 *** More informative debugging output
 # [[Interrupts]]
