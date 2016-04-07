@@ -2,7 +2,20 @@ h2. Interrupts
 
 h3. ARM Documentation
 
-Ref: "Writing interrupt handlers for v6/v7 cores":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.faqs/ka13552.html
+References:
+* "Writing interrupt handlers for v6/v7 cores":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.faqs/ka13552.html
+* "ARM1176JZF-S Technical Reference Manual":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ddi0301h/index.html
+** Section 1.5.11. _Interrupt handling_
+** Chapter 12. _Vectored Interrupt Controller Port_
+
+h4. First Cut
+
+Do not support:
+# Nested interrupts.
+# Low interrupt latency configuration.
+
+Use:
+# Vectored Interrupt Controller (VIC)
 
 h3. Additional Resources
 
