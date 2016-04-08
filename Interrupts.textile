@@ -9,6 +9,7 @@ References:
 *** Interrupt request (IRQ) exception
 *** Fast Interrupt Request (FIQ) exception
 ** Section 1.5.11. _Interrupt handling_
+** Section 2.12.3. _Entering an ARM exception_ "Exceptions are always entered, handled, and exited in ARM state. When the processor is in Thumb state or Jazelle state and an exception occurs, the switch to ARM state takes place automatically when the exception vector address is loaded into the PC."
 * "BCM2835 ARM Peripherals":https://www.raspberrypi.org/documentation/hardware/raspberrypi/bcm2835/BCM2835-ARM-Peripherals.pdf (PDF) Section 7 _Interrupts_
 
 The BCM2835 supports the IRQ and the FIQ services of the ARM processor. Most or all of the interrupt sources will cause an IRQ interrupt - the user can configure exactly one interrupt source to generate the FIQ instead of the IRQ. For the FIQ, the program will know the source of the interrupt (which peripheral) because there can be only one source. For the IRQ, the program must read the interrupt source register to determine which interrupts are active and handle them appropriately.
