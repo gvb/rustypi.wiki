@@ -4,6 +4,8 @@ h3. ARM Documentation
 
 References:
 * "Writing interrupt handlers for v6/v7 cores":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.faqs/ka13552.html
+* ARM Developer Suite Developer's Guide  Section 6.5.3. "Sample code":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.dui0056d/Bceechge.html
+** How to initialize the stack pointers and interrupt vector table.
 * "Bare Metal Programming in C":http://www.valvers.com/open-software/raspberry-pi/step04-bare-metal-programming-in-c-pt4/
 * "ARM1176JZF-S Technical Reference Manual":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ddi0301h/index.html
 ** "ARM1176JZ-S Technical Reference Manual":http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ddi0301h/Babfeega.html Programmer’s Model > Exceptions > Section 2.12.16. _Exception vectors_
