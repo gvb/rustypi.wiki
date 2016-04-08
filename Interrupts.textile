@@ -22,7 +22,6 @@ We will use the ARM example assembly instructions to get the processor into a st
 h4. First Cut
 
 # Non-nested interrupts.
-# Use the currently active stack, don't switch to a separate interrupt stack.
 # Use non-vectored interrupt handling - the Vectored Interrupt Controller (VIC) is not implemented in the BCM2835.
 # Support the standard IRQ and FIQ.
 
