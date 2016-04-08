@@ -9,17 +9,18 @@ References:
 *** Interrupt request (IRQ) exception
 *** Fast Interrupt Request (FIQ) exception
 ** Section 1.5.11. _Interrupt handling_
-** Chapter 12. _Vectored Interrupt Controller Port_
+* "BCM2835 ARM Peripherals":https://www.raspberrypi.org/documentation/hardware/raspberrypi/bcm2835/BCM2835-ARM-Peripherals.pdf (PDF) Section 7 _Interrupts_
+
+The BCM2835 supports the IRQ and the FIQ services of the ARM processor. Most or all of the interrupt sources will cause an IRQ interrupt - the user can configure exactly one interrupt source to generate the FIQ instead of the IRQ. For the FIQ, the program will know the source of the interrupt (which peripheral) because there can be only one source. For the IRQ, the program must read the interrupt source register to determine which interrupts are active and handle them appropriately.
+
+We will use the ARM example assembly instructions to get the processor into a state that is safe to execute Rust code and then call a Rust procedure (interrupt handler) to do the work. When the Rust procedure returns, the assembly "glue" will tidy up and exit the "interrupted" state.
 
 h4. First Cut
 
-Do not support:
-# Nested interrupts.
-# Low interrupt latency configuration.
-# Vectored Interrupt Controller (VIC) - the VIC is not implemented in the BCM2835
-
-Use:
-# BCM2835 ARM Peripherals 7.2 _Interrupt pending._
+# Non-nested interrupts.
+# Use the currently active stack, don't switch to a separate interrupt stack.
+# Use non-vectored interrupt handling - the Vectored Interrupt Controller (VIC) is not implemented in the BCM2835.
+# Support the standard IRQ and FIQ.
 
 h3. Additional Resources
 
